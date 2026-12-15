@@ -4,7 +4,7 @@ After=network-online.target magus-provision-data.service
 Wants=network-online.target
 
 [Container]
-Image=docker.io/ollama/ollama:0.40.11@sha256:dea72d1e22270fe095b68fdf756d2b489d615643c5a2eaebbc5f569181e322d8
+Image=docker.io/ollama/ollama:0.40.22@sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06
 ContainerName=ollama
 
 # GPU device passthrough
