@@ -22,8 +22,9 @@ Environment=OLLAMA_IGPU_ENABLE=1
 # Keep models resident for 1h to avoid per-request load tax
 Environment=OLLAMA_KEEP_ALIVE=1h
 
-# Default context for requests that don't set num_ctx
-Environment=OLLAMA_CONTEXT_LENGTH=32768
+# Default context for requests that don't set num_ctx. The OpenAI-compatible
+# /v1 endpoint has no num_ctx field, so its clients always get this value.
+Environment=OLLAMA_CONTEXT_LENGTH=131072
 
 # Allow model weights to be locked in memory
 Ulimit=memlock=-1:-1
