@@ -11,9 +11,8 @@ ContainerName=ollama
 AddDevice=/dev/kfd:/dev/kfd
 AddDevice=/dev/dri:/dev/dri
 
-# Group access for GPU devices
-GroupAdd=video
-GroupAdd=render
+# No GroupAdd: the upstream image has no render group, and the container
+# runs as root, which can open the passed-through devices without one.
 
 # Enable Vulkan GPU acceleration. Upstream skips integrated GPUs unless
 # OLLAMA_IGPU_ENABLE is set; the 8060S is one.
