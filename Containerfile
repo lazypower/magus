@@ -104,7 +104,6 @@ RUN systemctl enable bootc-fetch-apply-updates.timer podman-auto-update.timer \
  && systemctl mask zincati.service
 
 # Quadlet container service definitions
-COPY config/quadlets/ollama.container    /usr/share/containers/systemd/ollama.container
 COPY config/quadlets/vllm.container      /usr/share/containers/systemd/vllm.container
 
 # Management agents — baked, immutable. /usr/bin because this is a golden image.

@@ -36,7 +36,7 @@ The OS image is the **stable substrate**. It moves slowly and provides:
 
 The **compute layer** lives above it — containers and brew. It moves fast and you can iterate without rebuilding the OS:
 
-- Ollama (quadlet container, auto-starts)
+- Ollama (quadlet container from the host's workload config, auto-starts)
 - llama.cpp (ramalama, on-demand)
 - vLLM (quadlet container, science experiment)
 
@@ -54,20 +54,20 @@ Two acceleration paths, both in the image:
 
 | Runtime | Runs as | GPU path | Port | Auto-start |
 |---------|---------|----------|------|------------|
-| **Ollama** | Upstream container (quadlet) | Vulkan | 11434 | Yes |
+| **Ollama** | Upstream container (workload quadlet) | Vulkan | 11434 | Yes |
 | **llama.cpp** | ramalama + custom image | Vulkan + coopmat | on-demand | No |
 | **vLLM** | Custom container (quadlet) | ROCm | 8000 | No (science experiment) |
 
 ### Ollama
 
-The upstream `ollama/ollama` image, pinned by digest in `config/quadlets/ollama.container`. Its amd64 build ships a Vulkan `llama-server` built from a pinned llama.cpp, plus the Mesa RADV driver, so cooperative-matrix support comes with it. `OLLAMA_IGPU_ENABLE=1` is required: upstream skips integrated GPUs by default. Starts at boot via quadlet:
+The upstream `ollama/ollama` image. The image doesn't ship its quadlet: it lives in the host's workload layer at `/etc/containers/systemd/ollama.container`, so its pin and runtime settings change without an OS rebuild. The upstream amd64 build ships a Vulkan `llama-server` built from a pinned llama.cpp, plus the Mesa RADV driver, so cooperative-matrix support comes with it. `OLLAMA_IGPU_ENABLE=1` is required: upstream skips integrated GPUs by default. Run it with `OLLAMA_VULKAN=1`, `AddDevice=/dev/kfd` and `AddDevice=/dev/dri`, and no `GroupAdd` (the upstream image has no `render` group; the root container opens the devices without one). Starts at boot via quadlet:
 
 ```bash
 ollama run llama3.3:70b        # pull and run
 ollama list                    # see what's loaded
 ```
 
-Upgrade by changing the pinned tag and digest in the quadlet. The model store at `/var/data/ollama` is migrated in place by newer releases (0.40 moved manifests to `manifests-v2`), so snapshot `/var/data/ollama/models/manifests` before a minor bump if you may need to roll back.
+Upgrade by changing the pinned tag and digest in the workload quadlet. The model store at `/var/data/ollama` is migrated in place by newer releases (0.40 moved manifests to `manifests-v2`), so snapshot `/var/data/ollama/models/manifests` before a minor bump if you may need to roll back.
 
 ### llama.cpp
 
@@ -212,7 +212,6 @@ config/
   profile.d/brew.sh                    # Linuxbrew PATH for login shells
   udev/70-amdgpu.rules                # GPU device permissions
   modprobe.d/amdgpu.conf              # amdgpu kernel module options
-  quadlets/ollama.container            # Ollama quadlet (upstream image, pinned by digest)
   quadlets/vllm.container              # vLLM quadlet (points to custom image)
 ```
 
@@ -236,4 +235,4 @@ Override anything in the image layer by placing a file in the `/etc/` equivalent
 - **gfx1151 is not officially supported by ROCm.** The `HSA_OVERRIDE_GFX_VERSION=11.5.1` workaround is baked in. If a ROCm workload misbehaves, try `11.5.0` by creating `/etc/environment.d/99-rocm-override.conf` — no rebuild needed.
 - **Unified memory is the killer feature.** The iGPU addresses up to 96 GiB of RAM via GTT, set by the `ttm.pages_limit` kernel argument in `config/bootc/kargs.d/` (the kernel default is half of RAM). The BIOS UMA frame buffer stays at its minimum. No VRAM wall, no PCIe bottleneck. The memory bandwidth tradeoff vs discrete is real, but for inference batch sizes of 1 it doesn't matter much.
 - **vLLM on Strix Halo is a science experiment.** vLLM's ROCm backend targets MI-series datacenter GPUs. RDNA 3.5 is uncharted territory. The quadlet is there to make it easy to test — manage expectations accordingly.
-- **Ollama runs the upstream image** over Vulkan. It needs `OLLAMA_IGPU_ENABLE=1`, or it ignores the integrated GPU and runs on CPU. Update independently from the OS by bumping the pinned digest in the quadlet.
+- **Ollama runs the upstream image** over Vulkan. It needs `OLLAMA_IGPU_ENABLE=1`, or it ignores the integrated GPU and runs on CPU. Update independently from the OS by bumping the pinned digest in the workload quadlet.
